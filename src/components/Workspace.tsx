@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CARD_TYPE_META, WORLDS } from "../data/worlds";
-import { getModel, MODELS } from "../data/models";
-import type { CardType, Character, Message, StoryCard, ThemeId, World } from "../types";
+import { getModel, getModelLabel, getModelTag, isModelReady, MODELS } from "../data/models";
+import type { CardType, Character, ChatMode, Message, ModelSettings, StoryCard, ThemeId, World } from "../types";
 import {
   IconArrowLeft,
   IconBook,
@@ -13,7 +13,9 @@ import {
   IconPlus,
   IconRefresh,
   IconSend,
+  IconSettings,
   IconTrash,
+  IconUsers,
 } from "./Icons";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { Typewriter } from "./Typewriter";
@@ -29,12 +31,16 @@ interface WorkspaceProps {
   cards: StoryCard[];
   suggestions: string[];
   theme: ThemeId;
-  modelId: string;
+  chatMode: ChatMode;
+  modelSettings: ModelSettings;
   thinking: boolean;
+  thinkingCharacterId: string | null;
   animatedMessageId: string | null;
   freshCardId: string | null;
   onTheme: (theme: ThemeId) => void;
+  onChatModeChange: (mode: ChatMode) => void;
   onModelChange: (modelId: string) => void;
+  onOpenModelSettings: (providerId?: string) => void;
   onExit: () => void;
   onWorldChange: (worldId: string) => void;
   onCharacterChange: (characterId: string) => void;
@@ -68,12 +74,16 @@ export function Workspace(props: WorkspaceProps) {
     cards,
     suggestions,
     theme,
-    modelId,
+    chatMode,
+    modelSettings,
     thinking,
+    thinkingCharacterId,
     animatedMessageId,
     freshCardId,
     onTheme,
+    onChatModeChange,
     onModelChange,
+    onOpenModelSettings,
     onExit,
     onWorldChange,
     onCharacterChange,
@@ -94,8 +104,14 @@ export function Workspace(props: WorkspaceProps) {
   const messagesRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  const isGroup = chatMode === "group";
   const worldCards = useMemo(() => cards.filter((c) => c.worldId === world.id), [cards, world.id]);
-  const model = getModel(modelId);
+  const activeModel = getModel(modelSettings.activeId);
+  const modelLabel = getModelLabel(modelSettings, modelSettings.activeId);
+  const modelReady = isModelReady(modelSettings, modelSettings.activeId);
+  const modelTag = getModelTag(modelSettings, modelSettings.activeId);
+  const typingSpeaker =
+    (thinkingCharacterId && world.characters.find((c) => c.id === thinkingCharacterId)) || character;
   const visibleCards = useMemo(
     () => (cardFilter === "all" ? worldCards : worldCards.filter((c) => c.type === cardFilter)),
     [worldCards, cardFilter],
@@ -104,7 +120,7 @@ export function Workspace(props: WorkspaceProps) {
   useEffect(() => {
     const el = messagesRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [messages, thinking, world.id, character.id]);
+  }, [messages, thinking, world.id, character.id, chatMode]);
 
   useEffect(() => {
     setOpenCardId(null);
@@ -131,6 +147,10 @@ export function Workspace(props: WorkspaceProps) {
     setCardFilter("all");
     setOpenCardId(cardId);
     setMobileTab("cards");
+  }
+
+  function speakerOf(msg: Message): Character {
+    return world.characters.find((c) => c.id === msg.characterId) ?? character;
   }
 
   return (
@@ -203,11 +223,28 @@ export function Workspace(props: WorkspaceProps) {
 
           <div className="side-section-label">
             <span>世界里的人</span>
-            <em>{world.characters.length} 位</em>
+            <em>{world.characters.length} 位 · 支持群聊</em>
           </div>
           <div className="char-list">
+            <button
+              type="button"
+              className={`char-item group-entry ${isGroup ? "is-on" : ""}`}
+              aria-pressed={isGroup}
+              onClick={() => onChatModeChange("group")}
+            >
+              <span className="char-avatar group-avatar">
+                <IconUsers width={15} height={15} />
+              </span>
+              <span className="char-info">
+                <b>全员群聊</b>
+                <em>{world.characters.map((c) => c.name).join("、")} 同场</em>
+                {isGroup && <p>所有角色都会接你的话，各自按人物性格回应</p>}
+              </span>
+              {isGroup && <span className="char-live">群聊中</span>}
+            </button>
+
             {world.characters.map((ch) => {
-              const active = ch.id === character.id;
+              const active = !isGroup && ch.id === character.id;
               return (
                 <button
                   key={ch.id}
@@ -236,20 +273,28 @@ export function Workspace(props: WorkspaceProps) {
 
           <div className="side-dev-note">
             <i />
-            <span>CYSJ 角色扮演 Agent 正在开发打磨中 · 当前为演示版</span>
+            <span>CYSJ 角色扮演 Agent 正在开发打磨中 · 支持单人 / 多人群聊与自定义模型密钥</span>
           </div>
         </aside>
 
         <main className={`ws-chat ${mobileTab === "chat" ? "is-mobile-active" : ""}`} aria-label="角色对话">
           <div className="chat-head">
             <div className="chat-who">
-              <span className="chat-avatar" style={{ background: character.color }}>
-                {character.initial}
-              </span>
+              {isGroup ? (
+                <span className="chat-avatar group-avatar">
+                  <IconUsers width={17} height={17} />
+                </span>
+              ) : (
+                <span className="chat-avatar" style={{ background: character.color }}>
+                  {character.initial}
+                </span>
+              )}
               <div>
-                <b>{character.name}</b>
+                <b>{isGroup ? `${world.name} · 群聊` : character.name}</b>
                 <em>
-                  {character.role} · {world.name}
+                  {isGroup
+                    ? `${world.characters.map((c) => c.name).join(" / ")} · ${world.characters.length} 人在场`
+                    : `${character.role} · ${world.name}`}
                 </em>
               </div>
             </div>
@@ -258,30 +303,69 @@ export function Workspace(props: WorkspaceProps) {
                 <i />
                 开发打磨中
               </span>
-              <label className="model-picker" title={model.note}>
+              <div className="mode-switch" role="tablist" aria-label="对话模式">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isGroup}
+                  className={!isGroup ? "is-on" : ""}
+                  onClick={() => onChatModeChange("single")}
+                >
+                  单人
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isGroup}
+                  className={isGroup ? "is-on" : ""}
+                  onClick={() => onChatModeChange("group")}
+                >
+                  群聊
+                </button>
+              </div>
+              <label className="model-picker" title={activeModel.note}>
                 <span className="model-picker-label">模型</span>
                 <select
                   className="model-select"
                   aria-label="选择角色扮演模型"
-                  value={model.id}
+                  value={modelSettings.activeId}
                   onChange={(e) => onModelChange(e.target.value)}
                 >
                   {MODELS.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.name}（{m.tag}）
+                      {getModelLabel(modelSettings, m.id)}（{m.kind === "demo" ? "演示模型" : isModelReady(modelSettings, m.id) ? "已配置" : "需密钥"}）
                     </option>
                   ))}
                 </select>
               </label>
+              <button
+                className="icon-btn model-set-btn"
+                type="button"
+                title="模型与密钥设置"
+                aria-label="模型与密钥设置"
+                onClick={() => onOpenModelSettings()}
+              >
+                <IconSettings width={16} height={16} />
+              </button>
             </div>
           </div>
 
-          <div className="mobile-char-row" aria-label="切换角色">
+          <div className="mobile-char-row" aria-label="切换角色与对话模式">
+            <button
+              type="button"
+              className={`mobile-char group-mobile-char ${isGroup ? "is-on" : ""}`}
+              onClick={() => onChatModeChange("group")}
+            >
+              <i className="group-avatar">
+                <IconUsers width={12} height={12} />
+              </i>
+              群聊
+            </button>
             {world.characters.map((ch) => (
               <button
                 key={ch.id}
                 type="button"
-                className={`mobile-char ${ch.id === character.id ? "is-on" : ""}`}
+                className={`mobile-char ${!isGroup && ch.id === character.id ? "is-on" : ""}`}
                 onClick={() => onCharacterChange(ch.id)}
               >
                 <i style={{ background: ch.color }}>{ch.initial}</i>
@@ -294,14 +378,19 @@ export function Workspace(props: WorkspaceProps) {
             {messages.map((msg) => {
               const linkedCard = msg.cardId ? cards.find((c) => c.id === msg.cardId) : undefined;
               const isAssistant = msg.role === "assistant";
+              const speaker = isGroup ? speakerOf(msg) : character;
               return (
-                <div key={msg.id} className={`msg-row ${isAssistant ? "assistant" : "user"}`}>
+                <div
+                  key={msg.id}
+                  className={`msg-row ${isAssistant ? "assistant" : "user"} ${isGroup ? "is-group" : ""}`}
+                >
                   {isAssistant && (
-                    <span className="msg-avatar" style={{ background: character.color }}>
-                      {character.initial}
+                    <span className="msg-avatar" style={{ background: speaker.color }}>
+                      {speaker.initial}
                     </span>
                   )}
                   <div className="msg-content">
+                    {isGroup && <span className="msg-speaker">{isAssistant ? speaker.name : "你"}</span>}
                     <div className="msg-bubble">
                       {isAssistant ? (
                         <Typewriter
@@ -329,12 +418,32 @@ export function Workspace(props: WorkspaceProps) {
               );
             })}
             {thinking && (
-              <div className="msg-row assistant">
-                <span className="msg-avatar" style={{ background: character.color }}>
-                  {character.initial}
-                </span>
-                <div className="msg-bubble typing" aria-label={`${character.name} 正在输入（${model.name}）`}>
-                  <i /><i /><i />
+              <div className="msg-row assistant is-group">
+                {isGroup ? (
+                  <span className="msg-avatar group-avatar">
+                    <IconUsers width={15} height={15} />
+                  </span>
+                ) : (
+                  <span className="msg-avatar" style={{ background: typingSpeaker.color }}>
+                    {typingSpeaker.initial}
+                  </span>
+                )}
+                <div className="msg-content">
+                  {isGroup && (
+                    <span className="msg-speaker">
+                      {world.characters.map((c) => c.name).join("、")} 正在输入…
+                    </span>
+                  )}
+                  <div
+                    className="msg-bubble typing"
+                    aria-label={
+                      isGroup
+                        ? `${world.characters.map((c) => c.name).join("、")} 正在输入`
+                        : `${typingSpeaker.name} 正在输入（${modelLabel}）`
+                    }
+                  >
+                    <i /><i /><i />
+                  </div>
                 </div>
               </div>
             )}
@@ -359,7 +468,11 @@ export function Workspace(props: WorkspaceProps) {
                 ref={inputRef}
                 rows={1}
                 value={input}
-                placeholder={`对${character.name}说点什么，或点上面的追问…`}
+                placeholder={
+                  isGroup
+                    ? `在群聊里对${world.characters.map((c) => c.name).join("、")}说点什么…`
+                    : `对${character.name}说点什么，或点上面的追问…`
+                }
                 aria-label="输入消息"
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -380,7 +493,9 @@ export function Workspace(props: WorkspaceProps) {
               </button>
             </div>
             <p className="composer-hint">
-              当前模型：{model.name}（{model.tag}） · Enter 发送 · Shift + Enter 换行 · 演示内容保存在本机
+              {isGroup ? `群聊模式 · ${world.characters.map((c) => c.name).join(" / ")} 同场` : `当前模型：${modelLabel}（${modelTag}）`}
+              {activeModel.kind === "api" && !modelReady ? " · 未配置密钥，暂由演示模型回复" : ""}
+              {" · "}Enter 发送 · Shift + Enter 换行 · 数据仅保存在本机
             </p>
           </div>
         </main>

@@ -510,7 +510,7 @@ export const SEED_CARDS: StoryCard[] = [
   },
 ];
 
-/** 每个示例角色预置 3 条种子消息（16 位角色共 48 条） */
+/** 每个示例角色预置 3 条种子消息；每个世界再预置一段全员群聊开场 */
 export function buildSeedConversations(): Record<string, Message[]> {
   const now = Date.now();
   const conversations: Record<string, Message[]> = {};
@@ -521,6 +521,7 @@ export function buildSeedConversations(): Record<string, Message[]> {
         {
           id: `seed-m-${world.id}-${character.id}-1`,
           role: "assistant",
+          characterId: character.id,
           text: character.greeting,
           createdAt: now - 1000 * 60 * 30,
         },
@@ -533,8 +534,43 @@ export function buildSeedConversations(): Record<string, Message[]> {
         {
           id: `seed-m-${world.id}-${character.id}-3`,
           role: "assistant",
+          characterId: character.id,
           text: character.seedAnswer,
           createdAt: now - 1000 * 60 * 28,
+        },
+      ];
+    }
+
+    const [first, second] = world.characters;
+    if (first && second) {
+      const key = `${world.id}:group`;
+      conversations[key] = [
+        {
+          id: `seed-group-${world.id}-1`,
+          role: "assistant",
+          characterId: first.id,
+          text: first.greeting,
+          createdAt: now - 1000 * 60 * 20,
+        },
+        {
+          id: `seed-group-${world.id}-2`,
+          role: "assistant",
+          characterId: second.id,
+          text: second.greeting,
+          createdAt: now - 1000 * 60 * 19,
+        },
+        {
+          id: `seed-group-${world.id}-3`,
+          role: "user",
+          text: world.suggestions[0],
+          createdAt: now - 1000 * 60 * 18,
+        },
+        {
+          id: `seed-group-${world.id}-4`,
+          role: "assistant",
+          characterId: first.id,
+          text: first.seedAnswer,
+          createdAt: now - 1000 * 60 * 17,
         },
       ];
     }

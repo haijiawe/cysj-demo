@@ -1,9 +1,9 @@
 import { buildSeedConversations, CARD_TYPE_META, SEED_CARDS, WORLDS } from "../data/worlds";
-import { DEFAULT_MODEL_ID, MODELS } from "../data/models";
-import type { Message, PersistedState, StoryCard, ThemeId } from "../types";
+import { DEFAULT_MODEL_ID, defaultModelSettings, getModel } from "../data/models";
+import type { ChatMode, Message, ModelSettings, PersistedState, StoryCard, ThemeId } from "../types";
 
-const STORAGE_KEY = "cysj-world-demo:v2";
-const VERSION = 2;
+const STORAGE_KEY = "cysj-world-demo:v3";
+const VERSION = 3;
 
 export function createInitialState(): PersistedState {
   return {
@@ -11,16 +11,42 @@ export function createInitialState(): PersistedState {
     activeWorldId: null,
     lastWorldId: null,
     activeCharacterId: null,
+    chatMode: "single",
     conversations: buildSeedConversations(),
     cards: SEED_CARDS,
     theme: "night",
-    modelId: DEFAULT_MODEL_ID,
+    modelSettings: defaultModelSettings(),
     lastVisitedAt: Date.now(),
   };
 }
 
 function isTheme(value: unknown): value is ThemeId {
   return value === "night" || value === "white" || value === "black";
+}
+
+function isChatMode(value: unknown): value is ChatMode {
+  return value === "single" || value === "group";
+}
+
+function loadModelSettings(value: unknown): ModelSettings {
+  const fallback = defaultModelSettings();
+  if (!value || typeof value !== "object") return fallback;
+  const raw = value as Partial<ModelSettings>;
+  const activeId = getModel(raw.activeId).id;
+  const profiles: ModelSettings["profiles"] = {};
+  if (raw.profiles && typeof raw.profiles === "object") {
+    for (const [id, profile] of Object.entries(raw.profiles)) {
+      if (!profile || typeof profile !== "object") continue;
+      const p = profile as unknown as Record<string, unknown>;
+      profiles[id] = {
+        baseUrl: typeof p.baseUrl === "string" ? p.baseUrl : "",
+        model: typeof p.model === "string" ? p.model : "",
+        apiKey: typeof p.apiKey === "string" ? p.apiKey : "",
+        name: typeof p.name === "string" ? p.name : "",
+      };
+    }
+  }
+  return { activeId: activeId || DEFAULT_MODEL_ID, profiles };
 }
 
 export function loadState(): PersistedState {
@@ -46,16 +72,16 @@ export function loadState(): PersistedState {
 
     const worldId = WORLDS.some((w) => w.id === parsed.activeWorldId) ? (parsed.activeWorldId as string) : null;
     const lastWorldId = WORLDS.some((w) => w.id === parsed.lastWorldId) ? (parsed.lastWorldId as string) : worldId;
-    const modelId = MODELS.some((m) => m.id === parsed.modelId) ? (parsed.modelId as string) : DEFAULT_MODEL_ID;
     return {
       version: VERSION,
       activeWorldId: worldId,
       lastWorldId,
       activeCharacterId: typeof parsed.activeCharacterId === "string" ? parsed.activeCharacterId : null,
+      chatMode: isChatMode(parsed.chatMode) ? parsed.chatMode : "single",
       conversations,
       cards,
       theme: isTheme(parsed.theme) ? parsed.theme : "night",
-      modelId,
+      modelSettings: loadModelSettings(parsed.modelSettings),
       lastVisitedAt: typeof parsed.lastVisitedAt === "number" ? parsed.lastVisitedAt : Date.now(),
     };
   } catch {
@@ -73,6 +99,10 @@ export function saveState(state: PersistedState): void {
 
 export function conversationKey(worldId: string, characterId: string): string {
   return `${worldId}:${characterId}`;
+}
+
+export function groupConversationKey(worldId: string): string {
+  return `${worldId}:group`;
 }
 
 export function downloadFile(filename: string, content: string, type: string): void {

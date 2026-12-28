@@ -1,5 +1,7 @@
 export type ThemeId = "night" | "white" | "black";
 
+export type ChatMode = "single" | "group";
+
 export type CardType = "setting" | "plot" | "quote";
 
 export type WorldArtKind =
@@ -51,6 +53,8 @@ export interface Message {
   text: string;
   createdAt: number;
   cardId?: string;
+  /** 多人对话时记录是哪位角色说的话 */
+  characterId?: string;
 }
 
 export interface StoryCard {
@@ -75,6 +79,23 @@ export interface AIReply {
   text: string;
   card?: CardDraft;
   suggestions: string[];
+  meta?: {
+    live: boolean;
+    fallback?: string;
+    modelName?: string;
+  };
+}
+
+export interface ModelProfile {
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  name?: string;
+}
+
+export interface ModelSettings {
+  activeId: string;
+  profiles: Record<string, ModelProfile>;
 }
 
 export interface PersistedState {
@@ -82,9 +103,10 @@ export interface PersistedState {
   activeWorldId: string | null;
   lastWorldId: string | null;
   activeCharacterId: string | null;
+  chatMode: ChatMode;
   conversations: Record<string, Message[]>;
   cards: StoryCard[];
   theme: ThemeId;
-  modelId: string;
+  modelSettings: ModelSettings;
   lastVisitedAt: number;
 }

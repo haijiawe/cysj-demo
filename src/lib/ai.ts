@@ -1,18 +1,24 @@
 import type { AIReply, CardDraft, Character, Message, World } from "../types";
 
-const provider = (import.meta.env.VITE_AI_PROVIDER ?? "mock").toLowerCase();
-const apiBase = (import.meta.env.VITE_AI_API_BASE ?? "").replace(/\/$/, "");
-const apiKey = import.meta.env.VITE_AI_API_KEY ?? "";
-const apiModel = import.meta.env.VITE_AI_MODEL ?? "";
-
-export const isMockMode = !(provider === "api" && apiBase && apiKey && apiModel);
+export interface ReplyModelConfig {
+  id: string;
+  name: string;
+  kind: "demo" | "api";
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  configured: boolean;
+}
 
 export interface ReplyRequest {
   world: World;
   character: Character;
   history: Message[];
   userText: string;
-  modelId?: string;
+  modelConfig?: ReplyModelConfig | null;
+  allowCard?: boolean;
+  /** 多人对话时同场的其他角色名称 */
+  others?: string[];
 }
 
 interface WorldScript {
@@ -415,62 +421,161 @@ function mockReply(req: ReplyRequest): AIReply {
 
   return {
     text: replyText,
-    card: cardFor(world, character, userText, history, userTurns),
+    card: req.allowCard === false ? undefined : cardFor(world, character, userText, history, userTurns),
     suggestions: Array.from(new Set(suggestions)),
   };
 }
 
-async function remoteReply(req: ReplyRequest): Promise<AIReply> {
-  const recent = req.history.slice(-8).map((m) => ({
-    role: m.role,
-    content: m.text,
-  }));
+function parseRawReply(raw: string): Partial<AIReply> | null {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  const candidates = [cleaned];
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start >= 0 && end > start) candidates.push(cleaned.slice(start, end + 1));
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate) as Partial<AIReply>;
+      if (parsed && typeof parsed === "object") return parsed;
+    } catch {
+      // 继续尝试其他解析方式
+    }
+  }
+  return null;
+}
+
+async function postChat(
+  cfg: ReplyModelConfig,
+  payload: Record<string, unknown>,
+  signal: AbortSignal,
+): Promise<Response> {
+  return fetch(`${cfg.baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${cfg.apiKey}`,
+    },
+    body: JSON.stringify(payload),
+    signal,
+  });
+}
+
+async function remoteReply(req: ReplyRequest, cfg: ReplyModelConfig): Promise<AIReply> {
+  const isGroup = Boolean(req.others?.length);
+  const recent = req.history.slice(-10).map((m) => {
+    if (m.role === "assistant" && isGroup) {
+      const speaker = req.world.characters.find((c) => c.id === m.characterId);
+      return {
+        role: "assistant" as const,
+        content: speaker ? `【${speaker.name}】${m.text}` : m.text,
+      };
+    }
+    return { role: m.role, content: m.text };
+  });
   const system = [
     `你正在扮演《${req.world.name}》里的角色「${req.character.name}」（${req.character.role}），这是一个角色扮演 Agent（Roleplay Agent）。`,
     `世界观：${req.world.description}`,
     `角色性格：${req.character.personality}`,
-    "保持角色口吻，用简短、有画面感的中文回应，不超过 80 字；可以引用原著线索，但不要跳出角色。",
+    isGroup
+      ? `同一场景中还有：${(req.others ?? []).join("、")}。只以你自己的口吻说话，不要替其他角色发言，也不要跳出角色。`
+      : "只以这个角色的口吻说话，不要跳出角色。",
+    "用简短、有画面感的中文回应，不超过 80 字；可以引用原著线索。",
     '只返回 JSON：{"text":"回复","card":{"type":"setting|plot|quote","title":"标题","body":"卡片内容","tags":["标签"]}或null,"suggestions":["追问1","追问2"]}',
   ].join("\n");
 
-  const res = await fetch(`${apiBase}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: apiModel,
-      temperature: 0.8,
-      response_format: { type: "json_object" },
-      messages: [{ role: "system", content: system }, ...recent, { role: "user", content: req.userText }],
-    }),
-  });
-  if (!res.ok) throw new Error(`AI API ${res.status}`);
-  const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  const raw = data.choices?.[0]?.message?.content;
-  if (!raw) throw new Error("AI 返回为空");
-  const parsed = JSON.parse(raw) as Partial<AIReply>;
-  return {
-    text: typeof parsed.text === "string" && parsed.text.trim() ? parsed.text.trim() : mockReply(req).text,
-    card: parsed.card ?? undefined,
-    suggestions:
-      Array.isArray(parsed.suggestions) && parsed.suggestions.length
-        ? parsed.suggestions.slice(0, 3)
-        : mockReply(req).suggestions,
+  const messages = [
+    { role: "system", content: system },
+    ...recent,
+    { role: "user", content: req.userText },
+  ];
+  const payload: Record<string, unknown> = {
+    model: cfg.model,
+    temperature: 0.8,
+    messages,
+    response_format: { type: "json_object" },
   };
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 30000);
+  try {
+    let res = await postChat(cfg, payload, controller.signal);
+    if (!res.ok && (res.status === 400 || res.status === 422)) {
+      const { response_format: _rf, ...withoutFormat } = payload;
+      res = await postChat(cfg, withoutFormat, controller.signal);
+    }
+    if (!res.ok) {
+      let detail = "";
+      try {
+        const errData = (await res.json()) as { error?: { message?: string }; message?: string };
+        detail = errData.error?.message ?? errData.message ?? "";
+      } catch {
+        // 忽略错误体解析失败
+      }
+      throw new Error(`${cfg.name} 接口返回 ${res.status}${detail ? `：${detail.slice(0, 120)}` : ""}`);
+    }
+    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    const raw = data.choices?.[0]?.message?.content;
+    if (!raw) throw new Error(`${cfg.name} 返回为空`);
+    const parsed = parseRawReply(raw);
+    const fallbackMock = mockReply(req);
+    if (!parsed) {
+      return {
+        text: raw.trim().slice(0, 400),
+        card: req.allowCard === false ? undefined : cardFor(req.world, req.character, req.userText, req.history, req.history.filter((m) => m.role === "user").length + 1),
+        suggestions: fallbackMock.suggestions,
+        meta: { live: true, modelName: cfg.name },
+      };
+    }
+    let card: CardDraft | undefined;
+    if (req.allowCard !== false && parsed.card && typeof parsed.card.title === "string" && typeof parsed.card.body === "string") {
+      const cardType: CardDraft["type"] =
+        parsed.card.type === "plot" || parsed.card.type === "quote" ? parsed.card.type : "setting";
+      card = {
+        type: cardType,
+        title: parsed.card.title.slice(0, 40),
+        body: parsed.card.body.slice(0, 260),
+        tags: Array.isArray(parsed.card.tags)
+          ? parsed.card.tags.filter((t): t is string => typeof t === "string").slice(0, 4)
+          : ["真实模型"],
+      };
+    }
+    return {
+      text: typeof parsed.text === "string" && parsed.text.trim() ? parsed.text.trim() : fallbackMock.text,
+      card,
+      suggestions:
+        Array.isArray(parsed.suggestions) && parsed.suggestions.length
+          ? parsed.suggestions.filter((s): s is string => typeof s === "string").slice(0, 3)
+          : fallbackMock.suggestions,
+      meta: { live: true, modelName: cfg.name },
+    };
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
 export async function generateReply(req: ReplyRequest): Promise<AIReply> {
-  if (!isMockMode) {
+  const cfg = req.modelConfig;
+  if (cfg && cfg.kind === "api" && cfg.configured) {
     try {
-      return await remoteReply(req);
+      return await remoteReply(req, cfg);
     } catch (error) {
-      console.warn("[CYSJ] 真实 AI 暂不可用，已回退到模拟回复", error);
+      const rawReason = error instanceof Error ? error.message : String(error);
+      const reason =
+        error instanceof Error && error.name === "AbortError"
+          ? "接口请求超时"
+          : /failed to fetch|networkerror|load failed/i.test(rawReason)
+            ? "无法连接接口（可能是 CORS 跨域限制或地址不可达）"
+            : rawReason;
+      console.warn("[CYSJ] 真实模型调用失败，已回退到演示模型", error);
+      await new Promise((resolve) => setTimeout(resolve, 420));
+      return { ...mockReply(req), meta: { live: false, fallback: reason, modelName: cfg.name } };
     }
   }
   await new Promise((resolve) => setTimeout(resolve, 520 + Math.random() * 380));
-  return mockReply(req);
+  return { ...mockReply(req), meta: { live: false, modelName: cfg?.name ?? "CYSJ-RP-1" } };
 }
 
 export function generateCardFromHistory(world: World, character: Character, history: Message[]): CardDraft {

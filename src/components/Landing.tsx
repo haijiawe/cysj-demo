@@ -33,7 +33,7 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
 
       <div className="dev-banner" role="status">
         <span className="dev-dot" />
-        CYSJ 角色扮演 Agent 正在开发打磨中 · 当前为可交互演示版，模型与内容持续更新
+        CYSJ 角色扮演 Agent 正在开发打磨中 · 当前为可交互演示版，支持单人与多人群聊
       </div>
 
       <header className="site-header">
@@ -80,7 +80,7 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
             </h1>
             <p className="hero-lead">
               CYSJ 是一个<strong>角色扮演 Agent</strong>：选一个世界，和四大名著、武侠、悬疑、科幻、西幻里的角色直接对话。
-              它会接住你的话头、延续人物性格，并把关键线索收进设定集。
+              支持<strong>单人对话</strong>与<strong>多人群聊</strong>，也可以填入自己的模型密钥或自定义接口，关键线索会自动收进设定集。
             </p>
             <div className="hero-actions">
               <a className="btn btn-primary" href="#worlds">
@@ -94,7 +94,8 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
             </div>
             <ul className="hero-facts" aria-label="演示特性">
               <li>8 个世界 · 16 位角色</li>
-              <li>模型可选 · 对话可续写</li>
+              <li>单人对话 + 多人群聊</li>
+              <li>模型密钥自定义</li>
               <li>本地保存 · 刷新不丢</li>
             </ul>
           </div>
@@ -207,14 +208,14 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
             <article className="how-card">
               <span className="how-num">01</span>
               <IconChat width={22} height={22} />
-              <h3>选世界，挑一个角色</h3>
-              <p>四大名著与多种题材，打开就有角色开场白和预设追问；也可以自己直接输入。</p>
+              <h3>选世界，单人聊或拉群聊</h3>
+              <p>四大名著与多种题材，打开就有角色开场白和预设追问；左侧点「全员群聊」，同场角色会分别接话。</p>
             </article>
             <article className="how-card">
               <span className="how-num">02</span>
               <IconCards width={22} height={22} />
-              <h3>选模型，直接开聊</h3>
-              <p>在对话顶部切换模型。当前演示由 CYSJ-RP-1 演示模型代答，豆包 / DeepSeek / GPT 接口正在接入打磨中。</p>
+              <h3>选模型，填自己的密钥</h3>
+              <p>默认 CYSJ-RP-1 演示模型直接聊；点模型旁的齿轮可填写豆包 / DeepSeek / GPT-4o / 自定义接口的 Base URL、模型 ID 与 API Key，密钥只存本机。</p>
             </article>
             <article className="how-card">
               <span className="how-num">03</span>
@@ -239,7 +240,7 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
               </div>
               <div>
                 <span className="about-label">方案</span>
-                <p>选世界 → 选模型 → 和角色对话 → 自动生成设定卡 → 导出；角色有性格、有台词、有上下文。</p>
+                <p>选世界 → 选模型 → 单人对话 / 多人群聊 → 自动生成设定卡 → 导出；角色有性格、有台词、有上下文。</p>
               </div>
               <div>
                 <span className="about-label">给谁用</span>
@@ -247,11 +248,11 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
               </div>
               <div>
                 <span className="about-label">当前进展</span>
-                <p>可交互 MVP：8 个世界（四大名著 + 武侠 / 悬疑 / 科幻 / 西幻）、16 位角色、48 条种子消息、16 张示例设定卡；支持模型切换、本地保存与导出。正在开发打磨中。</p>
+                <p>可交互 MVP：8 个世界（四大名著 + 武侠 / 悬疑 / 科幻 / 西幻）、16 位角色、单人种子对话 + 全员群聊开场；支持单人 / 群聊切换、模型密钥与自定义接口、本地保存与导出。正在开发打磨中。</p>
               </div>
               <div>
                 <span className="about-label">下一步</span>
-                <p>接入真实模型流式输出、角色长期记忆、世界书与自建世界、多角色群聊、云端同步与分享链接。</p>
+                <p>流式输出、角色长期记忆、世界书与自建世界、群聊角色互相接话、云端同步与分享链接。</p>
               </div>
               <div className="about-actions">
                 <button className="btn btn-primary btn-sm" type="button" onClick={onOpenAbout}>
@@ -270,7 +271,7 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
 
       <footer className="site-footer">
         <span>次元世界 CYSJ · 角色扮演 Agent 演示版 · 正在开发打磨中</span>
-        <span>示例数据 + 模拟模型 · 数据仅保存在本机</span>
+        <span>示例世界 + 可选真实模型 · 密钥与数据仅保存在本机</span>
       </footer>
     </div>
   );
