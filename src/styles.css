@@ -616,6 +616,28 @@ html[data-theme="black"] .orb {
   transform: rotate(0deg);
 }
 
+.stage-enter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.stage-enter:hover {
+  background: rgba(var(--accent-rgb), 0.22);
+}
+
 .stage-bar {
   display: flex;
   align-items: center;

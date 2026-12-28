@@ -99,7 +99,7 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
             </ul>
           </div>
 
-          <div className="hero-stage" aria-hidden="true">
+          <div className="hero-stage">
             <div className="stage-window">
               <div className="stage-bar">
                 <span className="dots"><i /><i /><i /></span>
@@ -130,6 +130,11 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
                   <div className="stage-tags"><span>西游记</span><span>名场面</span><span>师徒</span></div>
                 </div>
               </div>
+              <button className="stage-enter" type="button" onClick={() => onEnter("journey-west")}>
+                <IconChat width={15} height={15} />
+                进入真实对话 · 和孙悟空聊两句
+                <IconChevronRight width={15} height={15} />
+              </button>
             </div>
             <span className="float-chip chip-a">世界 · 8 个</span>
             <span className="float-chip chip-b">角色 · 16 位</span>
