@@ -1,5 +1,6 @@
+import { useMemo, useState } from "react";
 import { WORLDS } from "../data/worlds";
-import type { ThemeId } from "../types";
+import type { ThemeId, WorldCategory } from "../types";
 import { IconArrowLeft, IconBook, IconCards, IconChat, IconChevronRight, IconInfo, IconSpark } from "./Icons";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { WorldArt } from "./WorldArt";
@@ -13,7 +14,15 @@ interface LandingProps {
   onOpenAbout: () => void;
 }
 
+const CATEGORIES: Array<"全部" | WorldCategory> = ["全部", "四大名著", "武侠", "悬疑", "科幻", "西幻"];
+
 export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onOpenAbout }: LandingProps) {
+  const [category, setCategory] = useState<"全部" | WorldCategory>("全部");
+  const visibleWorlds = useMemo(
+    () => (category === "全部" ? WORLDS : WORLDS.filter((w) => w.category === category)),
+    [category],
+  );
+
   return (
     <div className="landing">
       <div className="ambient" aria-hidden="true">
@@ -22,12 +31,17 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
         <span className="orb orb-c" />
       </div>
 
+      <div className="dev-banner" role="status">
+        <span className="dev-dot" />
+        CYSJ 角色扮演 Agent 正在开发打磨中 · 当前为可交互演示版，模型与内容持续更新
+      </div>
+
       <header className="site-header">
         <a className="brand" href="#top" aria-label="次元世界 CYSJ 首页">
           <span className="brand-mark">次</span>
           <span className="brand-text">
             <b>次元世界</b>
-            <em>CYSJ</em>
+            <em>CYSJ · Roleplay Agent</em>
           </span>
         </a>
         <nav className="site-nav" aria-label="页面导航">
@@ -37,9 +51,15 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
         </nav>
         <div className="header-actions">
           <ThemeSwitch theme={theme} onChange={onTheme} />
-          <button className="btn btn-ghost btn-sm" type="button" onClick={onOpenGuide}>
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            onClick={onOpenGuide}
+            title="演示指南"
+            aria-label="演示指南"
+          >
             <IconInfo width={15} height={15} />
-            演示指南
+            <span>演示指南</span>
           </button>
         </div>
       </header>
@@ -49,18 +69,18 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
           <div className="hero-copy">
             <div className="eyebrow">
               <IconSpark width={14} height={14} />
-              可交互 MVP · 示例数据已就绪
+              Roleplay Agent · 可交互 Demo · 正在开发打磨中
             </div>
             <h1>
-              把一个念头，
+              和任何故事里的角色，
               <br />
               <span className="hero-line2">
-                养成一个<span className="grad-text">会呼吸的世界</span>。
+                直接<span className="grad-text">聊起来</span>。
               </span>
             </h1>
             <p className="hero-lead">
-              选一个世界，和里面的角色聊两句。它会记住你问过的线索，并把对话收成一张设定卡。
-              不用登录，不用配置密钥，打开就能演示。
+              CYSJ 是一个<strong>角色扮演 Agent</strong>：选一个世界，和四大名著、武侠、悬疑、科幻、西幻里的角色直接对话。
+              它会接住你的话头、延续人物性格，并把关键线索收进设定集。
             </p>
             <div className="hero-actions">
               <a className="btn btn-primary" href="#worlds">
@@ -73,9 +93,9 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
               </button>
             </div>
             <ul className="hero-facts" aria-label="演示特性">
-              <li>零配置 · 模拟 AI</li>
+              <li>8 个世界 · 16 位角色</li>
+              <li>模型可选 · 对话可续写</li>
               <li>本地保存 · 刷新不丢</li>
-              <li>桌面 / 手机自适应</li>
             </ul>
           </div>
 
@@ -83,21 +103,21 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
             <div className="stage-window">
               <div className="stage-bar">
                 <span className="dots"><i /><i /><i /></span>
-                <span>雾港钟楼 · 与林雾对话</span>
-                <span className="stage-live">演示中</span>
+                <span>西游记 · 与孙悟空对话</span>
+                <span className="stage-model">CYSJ-RP-1 ▾</span>
               </div>
               <div className="stage-body">
                 <div className="stage-chat">
                   <div className="stage-msg assistant">
-                    <span className="mini-avatar" style={{ background: "#e8b878" }}>雾</span>
-                    <p>钟楼昨晚又自己响了一声，师傅却只说“风大”。可我检查过，发条是凉的。</p>
+                    <span className="mini-avatar" style={{ background: "#f4b63f" }}>悟</span>
+                    <p>俺老孙看你面生，不像是来拜佛的。说吧，是哪个妖怪派你来的？</p>
                   </div>
                   <div className="stage-msg user">
-                    <p>带我去钟楼顶层看看</p>
+                    <p>大圣，白骨精到底是真是假？</p>
                   </div>
                   <div className="stage-msg assistant">
-                    <span className="mini-avatar" style={{ background: "#e8b878" }}>雾</span>
-                    <p>师傅把钥匙藏在修表台第三层抽屉里……那把锁最近有新的划痕。</p>
+                    <span className="mini-avatar" style={{ background: "#f4b63f" }}>悟</span>
+                    <p>俺老孙火眼金睛还能看错？村姑、老妇、老翁，三回都是同一个白骨精变的。</p>
                   </div>
                 </div>
                 <div className="stage-card">
@@ -105,15 +125,15 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
                     <span className="chip-dot">◆ 设定卡</span>
                     <span className="chip-new">+1</span>
                   </div>
-                  <b>林雾的发现：少一枚的齿轮</b>
-                  <p>钟楼机芯里少了一枚齿轮，缺口形状与港口旧船锚徽章吻合……</p>
-                  <div className="stage-tags"><span>角色线</span><span>钟楼</span><span>线索</span></div>
+                  <b>白骨岭：三打白骨精</b>
+                  <p>悟空三度识破白骨精变化，唐僧却只看见徒弟连伤三命，写下贬书……</p>
+                  <div className="stage-tags"><span>西游记</span><span>名场面</span><span>师徒</span></div>
                 </div>
               </div>
             </div>
-            <span className="float-chip chip-a">世界观 · 3 个</span>
-            <span className="float-chip chip-b">角色 · 6 位</span>
-            <span className="float-chip chip-c">设定卡自动归档</span>
+            <span className="float-chip chip-a">世界 · 8 个</span>
+            <span className="float-chip chip-b">角色 · 16 位</span>
+            <span className="float-chip chip-c">角色扮演 Agent · 模型可选</span>
           </div>
         </section>
 
@@ -121,12 +141,26 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
           <div className="section-head">
             <div>
               <span className="section-kicker">01 / 选一个世界</span>
-              <h2>三个打开就能玩的世界</h2>
+              <h2>四大名著，加上各种题材</h2>
             </div>
-            <p>每个世界自带角色、开场对话和 2 张示例设定卡，点进去就能继续聊。</p>
+            <p>每一个世界都自带角色、开场对话和 2 张示例设定卡，点进去就能直接聊。</p>
+          </div>
+          <div className="genre-filters" role="tablist" aria-label="按题材筛选世界">
+            {CATEGORIES.map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={category === item}
+                className={`genre-filter ${category === item ? "is-on" : ""}`}
+                onClick={() => setCategory(item)}
+              >
+                {item}
+              </button>
+            ))}
           </div>
           <div className="world-grid">
-            {WORLDS.map((world) => (
+            {visibleWorlds.map((world) => (
               <article className="world-card" key={world.id} style={{ ["--wc-accent" as string]: world.colors.accent }}>
                 <div className="world-cover">
                   <WorldArt world={world} />
@@ -160,7 +194,7 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
           <div className="section-head">
             <div>
               <span className="section-kicker">02 / 最短路径</span>
-              <h2>三步，走完核心体验</h2>
+              <h2>三步，和角色扮演 Agent 聊起来</h2>
             </div>
             <p>全程不超过 3 分钟，不需要注册，也不会出现空页面。</p>
           </div>
@@ -168,20 +202,20 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
             <article className="how-card">
               <span className="how-num">01</span>
               <IconChat width={22} height={22} />
-              <h3>选世界，和角色说句话</h3>
-              <p>点一句预设追问，或自己输入。角色会按世界观和性格回应，并记住上下文。</p>
+              <h3>选世界，挑一个角色</h3>
+              <p>四大名著与多种题材，打开就有角色开场白和预设追问；也可以自己直接输入。</p>
             </article>
             <article className="how-card">
               <span className="how-num">02</span>
               <IconCards width={22} height={22} />
-              <h3>把对话收成设定卡</h3>
-              <p>关键回复会自动生成设定卡，右侧设定集立即出现；也可以随时手动提炼一张。</p>
+              <h3>选模型，直接开聊</h3>
+              <p>在对话顶部切换模型。当前演示由 CYSJ-RP-1 演示模型代答，豆包 / DeepSeek / GPT 接口正在接入打磨中。</p>
             </article>
             <article className="how-card">
               <span className="how-num">03</span>
               <IconArrowLeft width={22} height={22} />
-              <h3>导出，带走你的故事</h3>
-              <p>一键下载 Markdown 或复制 JSON。所有内容保存在本机浏览器，刷新也不会丢。</p>
+              <h3>收进设定集，一键导出</h3>
+              <p>关键回复会自动生成设定卡，也可以手动提炼；支持 Markdown / JSON 导出，刷新不丢。</p>
             </article>
           </div>
         </section>
@@ -190,29 +224,29 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
           <div className="about-card">
             <div className="about-head">
               <span className="section-kicker">03 / 一页项目说明</span>
-              <h2>次元世界 CYSJ 是什么？</h2>
-              <p>一个面向角色扮演与故事创作者的轻量工作台：把“灵感 → 世界 → 对话 → 设定集”收进同一条路径。</p>
+              <h2>CYSJ：角色扮演 Agent 演示版</h2>
+              <p>把任何故事里的角色，变成能接住你话头的 Roleplay Agent。</p>
             </div>
             <div className="about-grid">
               <div>
                 <span className="about-label">问题</span>
-                <p>脑洞很多，但世界观、角色设定和对话灵感散落在聊天记录里，很难沉淀成可复用的素材。</p>
+                <p>读者想和喜欢的角色聊两句，创作者想让角色“活起来”，但现有工具偏写作、缺角色感，也很难沉淀设定。</p>
               </div>
               <div>
                 <span className="about-label">方案</span>
-                <p>用角色对话作为入口，让世界自己“说话”，再把关键回复自动沉淀成结构化设定卡。</p>
+                <p>选世界 → 选模型 → 和角色对话 → 自动生成设定卡 → 导出；角色有性格、有台词、有上下文。</p>
               </div>
               <div>
                 <span className="about-label">给谁用</span>
-                <p>网文作者、跑团主持人、角色扮演爱好者，以及需要快速展示世界观的独立创作者。</p>
+                <p>网文作者、编剧、跑团主持人、角色扮演爱好者，以及需要角色互动能力的 IP 方与内容平台。</p>
               </div>
               <div>
                 <span className="about-label">当前进展</span>
-                <p>本次交付为可对外演示的 MVP：3 个示例世界、6 位角色、模拟 AI、本地保存与卡片导出。</p>
+                <p>可交互 MVP：8 个世界（四大名著 + 武侠 / 悬疑 / 科幻 / 西幻）、16 位角色、48 条种子消息、16 张示例设定卡；支持模型切换、本地保存与导出。正在开发打磨中。</p>
               </div>
               <div>
                 <span className="about-label">下一步</span>
-                <p>接入真实模型与流式输出、世界书导入、多角色群聊和云端同步；当前界面已预留 AI 接口层。</p>
+                <p>接入真实模型流式输出、角色长期记忆、世界书与自建世界、多角色群聊、云端同步与分享链接。</p>
               </div>
               <div className="about-actions">
                 <button className="btn btn-primary btn-sm" type="button" onClick={onOpenAbout}>
@@ -230,8 +264,8 @@ export function Landing({ theme, lastWorldId, onTheme, onEnter, onOpenGuide, onO
       </main>
 
       <footer className="site-footer">
-        <span>次元世界 CYSJ · 可交互演示版 MVP</span>
-        <span>示例数据 + 模拟 AI · 无需密钥 · 数据仅保存在本机</span>
+        <span>次元世界 CYSJ · 角色扮演 Agent 演示版 · 正在开发打磨中</span>
+        <span>示例数据 + 模拟模型 · 数据仅保存在本机</span>
       </footer>
     </div>
   );

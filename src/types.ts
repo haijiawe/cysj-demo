@@ -2,6 +2,18 @@ export type ThemeId = "night" | "white" | "black";
 
 export type CardType = "setting" | "plot" | "quote";
 
+export type WorldArtKind =
+  | "journey"
+  | "three-kingdoms"
+  | "water-margin"
+  | "red-chamber"
+  | "wuxia"
+  | "mystery"
+  | "scifi"
+  | "fantasy";
+
+export type WorldCategory = "四大名著" | "武侠" | "悬疑" | "科幻" | "西幻";
+
 export interface Character {
   id: string;
   name: string;
@@ -10,6 +22,8 @@ export interface Character {
   color: string;
   personality: string;
   greeting: string;
+  /** 种子对话里角色的第一条回复 */
+  seedAnswer: string;
   suggestions: string[];
 }
 
@@ -18,6 +32,7 @@ export interface World {
   name: string;
   tagline: string;
   genre: string;
+  category: WorldCategory;
   description: string;
   quote: string;
   colors: {
@@ -25,7 +40,7 @@ export interface World {
     to: string;
     accent: string;
   };
-  art: "harbor" | "orbit" | "inn";
+  art: WorldArtKind;
   characters: Character[];
   suggestions: string[];
 }
@@ -70,5 +85,6 @@ export interface PersistedState {
   conversations: Record<string, Message[]>;
   cards: StoryCard[];
   theme: ThemeId;
+  modelId: string;
   lastVisitedAt: number;
 }

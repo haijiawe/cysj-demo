@@ -662,7 +662,7 @@ html[data-theme="black"] .orb {
 
 .stage-body {
   position: relative;
-  padding: 16px 16px 54px;
+  padding: 16px;
   background:
     radial-gradient(circle at 82% 10%, rgba(var(--accent-rgb), 0.16), transparent 46%),
     linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.08));
@@ -719,11 +719,9 @@ html[data-theme="black"] .orb {
 }
 
 .stage-card {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  width: 56%;
-  min-width: 210px;
+  position: relative;
+  width: auto;
+  margin: 12px 0 0 32px;
   padding: 12px 13px;
   border-radius: 14px;
   background: var(--surface-solid);
@@ -822,6 +820,7 @@ html[data-theme="white"] .stage-card {
 }
 
 .chip-c {
+  display: none;
   top: 47%;
   left: -26px;
   color: var(--accent);
@@ -2298,6 +2297,195 @@ html[data-theme="white"] .stage-card {
 /* ==========================================================================
    响应式
    ========================================================================== */
+/* 开发打磨中提示条 */
+.dev-banner {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+.dev-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulseDot 1.8s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.hero-lead strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.stage-model {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 题材筛选 */
+.genre-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 18px;
+}
+
+.genre-filter {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.genre-filter:hover {
+  color: var(--text);
+}
+
+.genre-filter.is-on {
+  background: var(--accent-soft);
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: var(--accent);
+}
+
+/* 顶部世界切换可横向滚动 */
+.world-tabs {
+  flex: 0 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.world-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.world-tab {
+  flex: none;
+}
+
+/* 模型选择与开发状态 */
+.chat-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.dev-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(var(--accent-rgb), 0.25);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dev-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulseDot 1.8s ease-in-out infinite;
+}
+
+.model-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 4px 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.model-picker-label {
+  font-size: 10px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.model-select {
+  max-width: 170px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.model-select option {
+  background: var(--surface-solid);
+  color: var(--text);
+}
+
+.side-dev-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 16px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(var(--accent-rgb), 0.18);
+  color: var(--text-2);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.side-dev-note i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 @media (max-width: 1120px) {
   .ws-grid {
     grid-template-columns: 252px minmax(0, 1fr) 330px;
@@ -2310,9 +2498,45 @@ html[data-theme="white"] .stage-card {
 
 @media (max-width: 920px) {
   .site-header {
+    top: 0;
     width: calc(100% - 28px);
     gap: 10px;
     height: 58px;
+  }
+
+  .site-header .brand-text em {
+    display: none;
+  }
+
+  .header-actions .btn-ghost {
+    padding: 0 10px;
+  }
+
+  .header-actions .btn-ghost span {
+    display: none;
+  }
+
+  .dev-banner {
+    padding: 6px 12px;
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+
+  .genre-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    margin-bottom: 14px;
+    scrollbar-width: none;
+  }
+
+  .genre-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .genre-filter {
+    flex: none;
+    min-height: 34px;
   }
 
   .site-nav {
@@ -2520,12 +2744,42 @@ html[data-theme="white"] .stage-card {
   }
 
   .chat-head {
-    padding: 10px 14px;
+    gap: 8px;
+    padding: 8px 12px;
   }
 
-  .mode-badge {
+  .chat-who {
+    flex: 0 1 auto;
+  }
+
+  .chat-who em {
+    display: none;
+  }
+
+  .chat-tools {
+    flex: none;
+    gap: 5px;
+  }
+
+  .dev-pill {
+    padding: 3px 6px;
     font-size: 9px;
-    padding: 3px 7px;
+  }
+
+  .model-picker {
+    flex: none;
+    padding: 2px 4px;
+  }
+
+  .model-picker-label {
+    display: none;
+  }
+
+  .model-select {
+    width: 150px;
+    max-width: 150px;
+    height: 26px;
+    font-size: 10.5px;
   }
 
   .mobile-char-row {

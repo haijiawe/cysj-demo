@@ -3,6 +3,7 @@ import { AboutModal, GuideModal } from "./components/Modals";
 import { Landing } from "./components/Landing";
 import { Workspace } from "./components/Workspace";
 import { getWorld, WORLDS } from "./data/worlds";
+import { getModel } from "./data/models";
 import { generateCardFromHistory, generateReply } from "./lib/ai";
 import {
   cardsToMarkdown,
@@ -113,6 +114,16 @@ export default function App() {
     setState((prev) => ({ ...prev, theme }));
   }
 
+  function changeModel(modelId: string) {
+    const nextModel = getModel(modelId);
+    setState((prev) => ({ ...prev, modelId: nextModel.id }));
+    showToast(
+      nextModel.tag === "演示模型"
+        ? `已切换到 ${nextModel.name}`
+        : `已选择 ${nextModel.name}（${nextModel.tag}，当前由演示模型模拟回复）`,
+    );
+  }
+
   async function handleSend(text: string) {
     if (!world || !character || thinkingKey) return;
     const key = conversationKey(world.id, character.id);
@@ -135,7 +146,13 @@ export default function App() {
     setAnimatedMessageId(null);
 
     try {
-      const reply = await generateReply({ world, character, history: prior, userText: text });
+      const reply = await generateReply({
+        world,
+        character,
+        history: prior,
+        userText: text,
+        modelId: state.modelId,
+      });
       let createdCard: StoryCard | undefined;
       if (reply.card) {
         createdCard = {
@@ -252,7 +269,7 @@ export default function App() {
   }
 
   function startFromModal() {
-    enterWorld("mist-harbor");
+    enterWorld("journey-west");
   }
 
   const showWorkspace = Boolean(world && character);
@@ -271,10 +288,12 @@ export default function App() {
           cards={sortedCards}
           suggestions={suggestions}
           theme={state.theme}
+          modelId={state.modelId}
           thinking={isThinking}
           animatedMessageId={animatedMessageId}
           freshCardId={freshCardId}
           onTheme={changeTheme}
+          onModelChange={changeModel}
           onExit={exitToLanding}
           onWorldChange={enterWorld}
           onCharacterChange={changeCharacter}

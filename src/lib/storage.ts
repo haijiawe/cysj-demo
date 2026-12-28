@@ -1,8 +1,9 @@
 import { buildSeedConversations, CARD_TYPE_META, SEED_CARDS, WORLDS } from "../data/worlds";
+import { DEFAULT_MODEL_ID, MODELS } from "../data/models";
 import type { Message, PersistedState, StoryCard, ThemeId } from "../types";
 
-const STORAGE_KEY = "cysj-world-demo:v1";
-const VERSION = 1;
+const STORAGE_KEY = "cysj-world-demo:v2";
+const VERSION = 2;
 
 export function createInitialState(): PersistedState {
   return {
@@ -13,6 +14,7 @@ export function createInitialState(): PersistedState {
     conversations: buildSeedConversations(),
     cards: SEED_CARDS,
     theme: "night",
+    modelId: DEFAULT_MODEL_ID,
     lastVisitedAt: Date.now(),
   };
 }
@@ -44,6 +46,7 @@ export function loadState(): PersistedState {
 
     const worldId = WORLDS.some((w) => w.id === parsed.activeWorldId) ? (parsed.activeWorldId as string) : null;
     const lastWorldId = WORLDS.some((w) => w.id === parsed.lastWorldId) ? (parsed.lastWorldId as string) : worldId;
+    const modelId = MODELS.some((m) => m.id === parsed.modelId) ? (parsed.modelId as string) : DEFAULT_MODEL_ID;
     return {
       version: VERSION,
       activeWorldId: worldId,
@@ -52,6 +55,7 @@ export function loadState(): PersistedState {
       conversations,
       cards,
       theme: isTheme(parsed.theme) ? parsed.theme : "night",
+      modelId,
       lastVisitedAt: typeof parsed.lastVisitedAt === "number" ? parsed.lastVisitedAt : Date.now(),
     };
   } catch {
@@ -87,7 +91,7 @@ export function cardsToMarkdown(cards: StoryCard[], worldName: string): string {
   const lines = [
     `# ${worldName} · 设定集`,
     "",
-    `> 由次元世界 CYSJ 演示版导出 · ${new Date().toLocaleString("zh-CN")}`,
+    `> 由次元世界 CYSJ · 角色扮演 Agent 演示版导出 · ${new Date().toLocaleString("zh-CN")}`,
     "",
   ];
   for (const card of cards) {

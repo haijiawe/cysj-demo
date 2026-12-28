@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CARD_TYPE_META, WORLDS } from "../data/worlds";
+import { getModel, MODELS } from "../data/models";
 import type { CardType, Character, Message, StoryCard, ThemeId, World } from "../types";
 import {
   IconArrowLeft,
@@ -28,10 +29,12 @@ interface WorkspaceProps {
   cards: StoryCard[];
   suggestions: string[];
   theme: ThemeId;
+  modelId: string;
   thinking: boolean;
   animatedMessageId: string | null;
   freshCardId: string | null;
   onTheme: (theme: ThemeId) => void;
+  onModelChange: (modelId: string) => void;
   onExit: () => void;
   onWorldChange: (worldId: string) => void;
   onCharacterChange: (characterId: string) => void;
@@ -65,10 +68,12 @@ export function Workspace(props: WorkspaceProps) {
     cards,
     suggestions,
     theme,
+    modelId,
     thinking,
     animatedMessageId,
     freshCardId,
     onTheme,
+    onModelChange,
     onExit,
     onWorldChange,
     onCharacterChange,
@@ -90,6 +95,7 @@ export function Workspace(props: WorkspaceProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const worldCards = useMemo(() => cards.filter((c) => c.worldId === world.id), [cards, world.id]);
+  const model = getModel(modelId);
   const visibleCards = useMemo(
     () => (cardFilter === "all" ? worldCards : worldCards.filter((c) => c.type === cardFilter)),
     [worldCards, cardFilter],
@@ -227,6 +233,11 @@ export function Workspace(props: WorkspaceProps) {
               );
             })}
           </div>
+
+          <div className="side-dev-note">
+            <i />
+            <span>CYSJ 角色扮演 Agent 正在开发打磨中 · 当前为演示版</span>
+          </div>
         </aside>
 
         <main className={`ws-chat ${mobileTab === "chat" ? "is-mobile-active" : ""}`} aria-label="角色对话">
@@ -242,10 +253,27 @@ export function Workspace(props: WorkspaceProps) {
                 </em>
               </div>
             </div>
-            <span className="mode-badge" title="当前为可演示的模拟回复，可在 .env 切换真实模型">
-              <i />
-              模拟 AI · 可切换
-            </span>
+            <div className="chat-tools">
+              <span className="dev-pill" title="CYSJ 正在开发打磨中，当前为可交互演示版">
+                <i />
+                开发打磨中
+              </span>
+              <label className="model-picker" title={model.note}>
+                <span className="model-picker-label">模型</span>
+                <select
+                  className="model-select"
+                  aria-label="选择角色扮演模型"
+                  value={model.id}
+                  onChange={(e) => onModelChange(e.target.value)}
+                >
+                  {MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}（{m.tag}）
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
 
           <div className="mobile-char-row" aria-label="切换角色">
@@ -305,7 +333,7 @@ export function Workspace(props: WorkspaceProps) {
                 <span className="msg-avatar" style={{ background: character.color }}>
                   {character.initial}
                 </span>
-                <div className="msg-bubble typing" aria-label={`${character.name} 正在输入`}>
+                <div className="msg-bubble typing" aria-label={`${character.name} 正在输入（${model.name}）`}>
                   <i /><i /><i />
                 </div>
               </div>
@@ -352,7 +380,7 @@ export function Workspace(props: WorkspaceProps) {
               </button>
             </div>
             <p className="composer-hint">
-              Enter 发送 · Shift + Enter 换行 · 演示内容会保存在本机浏览器
+              当前模型：{model.name}（{model.tag}） · Enter 发送 · Shift + Enter 换行 · 演示内容保存在本机
             </p>
           </div>
         </main>
